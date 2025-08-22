@@ -1,19 +1,32 @@
 package com.zhant.javaexcel.controllers;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
+import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.util.CellReference;
+import org.apache.poi.ss.util.WorkbookUtil;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbookFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -59,6 +72,66 @@ public class PlanilhaController {
 		}
 		
 		return usersRepository.saveAll(listaUsers);
+		
+	}
+	
+	@ResponseBody
+	@GetMapping("/")
+	public ResponseEntity<ByteArrayResource> export() throws IOException{
+		List<User> listaUsuarios = usersRepository.findAll();
+		
+		Workbook novaPlanilha = new XSSFWorkbook();//Cria  nova planilha
+		String nomeDaAba = WorkbookUtil.createSafeSheetName("[Relátorio]");//Cria de forma que os caracteres especiais sejam aceitos
+		Sheet novaAba = novaPlanilha.createSheet(nomeDaAba);
+		
+		var headerCampos = Arrays.asList("Nome", "Idade", "Data Nascimento", "Saldo", "Gasto Mensal", "Saldo final");
+		Row headerLinha = novaAba.createRow(0);//Cria o cabeçalho
+		
+		headerCampos.forEach(campo->{
+			Cell headerColuna = headerLinha.createCell(headerCampos.indexOf(campo));
+			headerColuna.setCellValue(campo);
+		});//Para cada headerCampo, uma coluna
+		
+		listaUsuarios.forEach(usuario->{
+			var usuarioAtual = usuario;
+			int i = listaUsuarios.indexOf(usuario)+1;
+			
+			Row usuarioLinha = novaAba.createRow(i);
+			
+			Cell colunaNome = usuarioLinha.createCell(0);
+			colunaNome.setCellValue(usuarioAtual.getNome());
+			
+			Cell colunaIdade = usuarioLinha.createCell(1);
+			colunaIdade.setCellValue(usuarioAtual.getIdade());
+			
+			Cell colunaDataNascimento = usuarioLinha.createCell(2);
+			colunaDataNascimento.setCellValue(usuarioAtual.getData_nascimento());
+			
+			Cell colunaSaldo = usuarioLinha.createCell(3);
+			String ColunaSaldoLetra = CellReference.convertNumToColString(3);
+			colunaSaldo.setCellValue(usuarioAtual.getSaldo().doubleValue());
+			
+			Cell colunaGastoMensal = usuarioLinha.createCell(4);
+			String ColunaGastoMensalLetra = CellReference.convertNumToColString(4);
+			colunaGastoMensal.setCellValue(250.00);
+			
+			Integer linhaAtual=i+1;
+			
+			Cell colunaSaldofinal = usuarioLinha.createCell(5);
+			colunaSaldofinal.setCellFormula("("+ColunaSaldoLetra+linhaAtual+"-"+ColunaGastoMensalLetra+linhaAtual+")");	
+		});
+		
+		HttpHeaders responseHeaders = new HttpHeaders();
+		responseHeaders.setContentType(new MediaType("application", "force-download"));
+		//responseHeaders.set(HttpHeaders.CONTENT_DISPOSITION, "attachment, filename=CalculoMensal.xlsx");
+		responseHeaders.set(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"CalculoMensal.xlsx\"");
+		
+		ByteArrayOutputStream stream = new ByteArrayOutputStream();
+		
+		novaPlanilha.write(stream);
+		novaPlanilha.close();
+		
+		return new ResponseEntity<ByteArrayResource>(new ByteArrayResource(stream.toByteArray()), responseHeaders, HttpStatus.OK);
 		
 	}
 }
