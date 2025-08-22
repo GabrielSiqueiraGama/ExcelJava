@@ -8,7 +8,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -87,9 +91,26 @@ public class PlanilhaController {
 		var headerCampos = Arrays.asList("Nome", "Idade", "Data Nascimento", "Saldo", "Gasto Mensal", "Saldo final");
 		Row headerLinha = novaAba.createRow(0);//Cria o cabeçalho
 		
+		CellStyle headerStyle = novaPlanilha.createCellStyle();
+		headerStyle.setFillForegroundColor(IndexedColors.LIGHT_BLUE.getIndex());
+		headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+		
+		headerStyle.setBorderBottom(BorderStyle.THIN);
+		headerStyle.setBottomBorderColor(IndexedColors.BLACK.getIndex());
+		
+		headerStyle.setBorderLeft(BorderStyle.THIN);
+		headerStyle.setLeftBorderColor(IndexedColors.BLACK.getIndex());
+		
+		headerStyle.setBorderRight(BorderStyle.THIN);
+		headerStyle.setRightBorderColor(IndexedColors.BLACK.getIndex());
+		
+		headerStyle.setBorderTop(BorderStyle.THIN);
+		headerStyle.setTopBorderColor(IndexedColors.BLACK.getIndex());
+		
 		headerCampos.forEach(campo->{
 			Cell headerColuna = headerLinha.createCell(headerCampos.indexOf(campo));
 			headerColuna.setCellValue(campo);
+			headerColuna.setCellStyle(headerStyle);
 		});//Para cada headerCampo, uma coluna
 		
 		listaUsuarios.forEach(usuario->{
